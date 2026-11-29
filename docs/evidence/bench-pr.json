@@ -1,0 +1,10 @@
+{
+  "n": 21,
+  "tp": 10,
+  "fp": 1,
+  "fn": 4,
+  "precision": 0.909,
+  "recall": 0.714,
+  "f1": 0.8,
+  "note": "synthetic fixture; case-sensitive contains misses (MIMIKATZ variants), substring FP (notmimikatz-tool) \u2014 real engine behavior, not tuned away"
+}

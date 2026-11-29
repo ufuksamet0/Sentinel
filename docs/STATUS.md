@@ -77,3 +77,11 @@ Go `services/api` (chi): routers per module, `internal/sigma` compiler, `interna
 - Web: tsc clean, build ok. Deps: go list recorded (chi, pgx, redis n/a, nats, osearch-stdlib).
 - Honest note: burst allows 40 rps spikes; sustained >rpm throttled (bench used RATE_LIMIT_RPM=0 to measure engine, documented).
 - Remaining: Phase 6 (precision/recall bench vs labeled set, shots refresh with redaction fix, demo recording, release tag).
+
+## Phase 6 CLOSED (2026-11-29) — RELEASE v0.6.0
+- Precision/recall vs fixtures/labeled.jsonl N=21: TP=10 FP=1 FN=4 → P=0.909 R=0.714 F1=0.800 (docs/evidence/bench-pr.json). Misses = case-sensitivity, FP = substring — documented engine behavior.
+- Bench N=50: ingest p50 0.46 p95 0.65 (bench-sentinel.json).
+- 5 real screenshots (live demo, incl. redacted secret + contained incident).
+- DEMO_SCRIPT (90s), INTERVIEW, RELEASE notes, README (shots+arch+resume).
+- Final: build/vet/test green, DEMO_OK, tag v0.6.0.
+- 03-Sentinel DONE. 04-Atlas UNBLOCKED on sign-off.
