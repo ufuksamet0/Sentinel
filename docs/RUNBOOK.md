@@ -1,0 +1,1 @@
+# RUNBOOK — Sentinel. Start: `ADDR=:8090 ALLOW_ANON=true go run .` (services/api). Demo: `BASE_URL=... bash scripts/demo.sh`. Health: /healthz /readyz /metrics. Revoke: asset revoke blocks ingest+heartbeat. Backup: memory ephemeral; PG profile uses pgdata volume + pg_dump (server-image binary). Compose: infra/docker-compose.yml.

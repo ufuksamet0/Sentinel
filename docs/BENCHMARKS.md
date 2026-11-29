@@ -1,0 +1,1 @@
+# BENCHMARKS — Sentinel. Engineering goals: ingestion throughput + detection latency on synthetic labeled logs; precision/recall vs labeled fixtures; no public targets. Method: hardware/OS/versions/dataset + raw output. No fabrication; runs recorded here with provenance.

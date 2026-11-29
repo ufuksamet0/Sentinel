@@ -1,0 +1,1 @@
+# TEST_PLAN — Sentinel. Unit: sigma compile/match/reject/redact. Integration (server_test.go): E2E dedup/out-of-order/injection/secret/grouping/approval/containment/scan-gate/revoke, unauthorized rejection, revoked key, problem envelope. Mandatory §08 all covered. E2E: scripts/demo.sh. No weakened assertions.

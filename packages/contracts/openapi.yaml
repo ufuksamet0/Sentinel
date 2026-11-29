@@ -1,0 +1,23 @@
+openapi: 3.1.0
+info: {title: Sentinel, version: 0.2.0}
+servers: [{url: http://localhost:8090}]
+paths:
+  /healthz: {get: {responses: {'200': {description: ok}}}}
+  /assets/enroll: {post: {responses: {'201': {description: asset+token}}}}
+  /assets: {get: {responses: {'200': {description: list}}}}
+  /assets/{id}/heartbeat: {post: {responses: {'200': {}, '401': {}}}}
+  /sources: {post: {responses: {'201': {}, '422': {}}}}
+  /ingest/events: {post: {responses: {'202': {}, '401': {}, '404': {}}}}
+  /rules: {get: {responses: {'200': {}}}, post: {responses: {'201': {}, '422': {}}}}
+  /rules/test: {post: {responses: {'200': {}}}}
+  /incidents: {get: {responses: {'200': {}}}}
+  /events: {get: {responses: {'200': {description: redacted event stream}}}}
+  /incidents/{id}/assign: {post: {responses: {'200': {}}}}
+  /incidents/{id}/actions: {post: {responses: {'200': {}, '202': {}}}}
+  /incidents/{id}/analysis: {post: {responses: {'200': {}}}}
+  /scans: {post: {responses: {'201': {}, '422': {}}}}
+  /findings: {get: {responses: {'200': {}}}}
+  /assessments: {post: {responses: {'201': {}}}}
+  /reports: {get: {responses: {'200': {}}}}
+  /audit: {get: {responses: {'200': {}}}}
+  /keys: {post: {responses: {'201': {}}}}

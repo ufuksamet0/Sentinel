@@ -1,0 +1,2 @@
+# THREAT_MODEL — Sentinel. Scope: authorized assets only, local demo.
+STRIDE: spoofing→tokens/keys+scopes; tampering→versioned rules+approvals+audit; repudiation→events+X-Request-ID; disclosure→hash-only creds, redaction, reveal-once; DoS→1MB caps, bounded windows, quotas; elevation→server-side scopes. Log/model content untrusted: quoted, never executed; no tool calls from logs. Out of scope: OIDC, KMS, mTLS agents. No compliance claims.

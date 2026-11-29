@@ -1,0 +1,43 @@
+# Sentinel — STATUS
+
+> Sequential rule: 01-NexusAI RELEASED v0.6.0, 02-Forge RELEASED v0.6.0. 03-Sentinel ACTIVE. 04-Atlas..10-Aegis BLOCKED until 03 sign-off.
+
+## Current phase: Phase 0 → Phase 1 (2026-11-29)
+
+Spec: `03-sentinel.md` (122 lines) — authoritative. Repo was empty except spec.
+
+## Environment (actual)
+
+- go1.27.4 darwin/arm64 — gateway + ingestion in Go (chi).
+- trivy/gitleaks/osv-scanner: NOT installed → adapters probe binaries; absent = synthetic clearly-labeled fixture scans (never claimed as real).
+- docker reachable (colima); OpenSearch/Kafka/ClickHouse: queued (advanced profile), not required for slice.
+- Node for web skeleton; pgvector-less Postgres 17 for advanced profile.
+
+## Scope cut (vertical slice, <3min, no paid creds)
+
+1. Assets: enroll (expiring token, reveal-once) → heartbeat → revoke.
+2. Ingest: authenticated batches, source registration, dedup by (source,event_id), out-of-order sort, dead-letter invalid, secret redaction.
+3. Detection: Sigma-subset compiler (equals/contains/startswith/endswith on fields), bounded window, rule versioning, test endpoint, evidence+severity.
+4. Incidents: auto-group by (rule,asset), assign, approval-gated mock containment (no real action), conflict-safe states.
+5. Vuln: enrolled-only targets; real Trivy/Gitleaks when present else synthetic fixture findings (labeled).
+6. Analyst: extractive summary with event-ID citations; logs treated as data (injection text quoted, never executed).
+7. Compliance: versioned checks → evidence counts → JSON export (no certification claims).
+8. Audit: append-only trail.
+
+## Architecture (modular monolith first)
+
+Go `services/api` (chi): routers per module, `internal/sigma` compiler, `internal/scan` adapters, memory live store + PG write-through when DATABASE_URL set (Nexus-proven pattern). Python analysis/Rust agent/OpenSearch/Kafka/ClickHouse: queued behind typed interfaces, marked unverified.
+
+## Gates
+
+- [ ] P1 scaffold + CI + config + persistence + keys. Gate: go build/test green.
+- [ ] P2 vertical slice E2E demo.sh green.
+- [ ] P3 remaining. P4 real scanners/providers. P5 hardening. P6 bench+shots+release.
+
+## Phase 2 CLOSED (2026-11-29)
+- `go build/vet` OK; `go test ./...` green (sigma 3 + httpapi 4 incl. E2E, injection-quoted analysis, revoke, envelope).
+- Live `scripts/demo.sh` DEMO_OK: enroll→source→rule→ingest(2/1/2)→incident→assign→analysis(citations+REDACTED)→approve→contained-mock→scan(enrolled, synthetic)→report.
+- Added GET /events (redacted stream for explorer UI) + fixed events web page.
+- PG: 001_init.sql 18 CREATEs → 15 tables on postgres:17; compose config valid.
+- Web: tsc clean, build ok (/, /events, /rules, /incidents, /findings).
+- Remaining: Phase 3 (PG wiring verify, real scanners where present, shots, backup), Phase 4-6. 04-Aegis..10-Aegis BLOCKED.
