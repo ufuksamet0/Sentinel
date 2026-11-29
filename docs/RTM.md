@@ -11,3 +11,7 @@
 | Backup | server-image pg_dump | 16KB/33 entries | verified |
 | CORS demo | *-origin middleware | UI fetch fixed | verified (prod restrict queued) |
 | Real scanners/OpenSearch/Kafka/ClickHouse/NATS/Rust/OIDC | — | — | unverified, queued |
+
+| NATS bus | events.Bus | live -js DEMO_OK | verified |
+| OpenSearch | osearch + /events/search | live 1 hit | verified demo |
+| Roles matrix | PERMISSIONS.md | test | verified |

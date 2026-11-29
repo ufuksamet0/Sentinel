@@ -9,6 +9,8 @@ type Config struct {
 	Addr        string
 	DatabaseURL string
 	AllowAnon   bool
+	NATSURL     string
+	OSURL       string
 	AdminToken  string
 	WindowSize  int
 }
@@ -18,6 +20,8 @@ func FromEnv() Config {
 		Addr:        envOr("ADDR", ":8090"),
 		DatabaseURL: os.Getenv("DATABASE_URL"),
 		AllowAnon:   envOr("ALLOW_ANON", "true") == "true",
+		NATSURL:     os.Getenv("NATS_URL"),
+		OSURL:       os.Getenv("OPENSEARCH_URL"),
 		AdminToken:  os.Getenv("ADMIN_TOKEN"),
 		WindowSize:  envInt("WINDOW_SIZE", 1000),
 	}

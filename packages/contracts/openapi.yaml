@@ -21,3 +21,4 @@ paths:
   /reports: {get: {responses: {'200': {}}}}
   /audit: {get: {responses: {'200': {}}}}
   /keys: {post: {responses: {'201': {}}}}
+  /events/search: {get: {responses: {'200': {description: opensearch hits}, '501': {description: unconfigured}}}}

@@ -13,14 +13,18 @@ import (
 	"github.com/go-chi/chi/v5"
 	"sentinel/api/internal/auth"
 	"sentinel/api/internal/config"
+	"sentinel/api/internal/events"
+	"sentinel/api/internal/osearch"
 	"sentinel/api/internal/scan"
 	"sentinel/api/internal/sigma"
 	"sentinel/api/internal/store"
 )
 
 type Server struct {
-	Cfg   config.Config
-	Store *store.Memory
+	Cfg    config.Config
+	Store  *store.Memory
+	Events *events.Bus
+	OS     *osearch.Client
 }
 
 type Problem struct {
@@ -138,6 +142,7 @@ func (s *Server) Routes() http.Handler {
 
 	r.Get("/incidents", s.handleListIncidents)
 	r.Get("/events", s.handleListEvents)
+	r.Get("/events/search", s.handleSearch)
 	r.Post("/incidents", s.require(s.handleCreateIncident, "manage"))
 	r.Post("/incidents/{id}/assign", s.require(s.handleAssign, "manage"))
 	r.Post("/incidents/{id}/actions", s.require(s.handleIncidentAction, "manage"))
@@ -341,8 +346,9 @@ func (s *Server) handleIngest(w http.ResponseWriter, r *http.Request) {
 	} else if k, kerr := s.key(r); kerr != nil {
 		writeProblem(w, c, 401, "Unauthorized", "enrollment token or api key required")
 		return
-	} else {
-		_ = k
+	} else if !hasScope(k.Scopes, []string{"ingest", "manage"}) {
+		writeProblem(w, c, 403, "Forbidden", "ingest scope required")
+		return
 	}
 	var in struct {
 		SourceID string `json:"source_id"`
@@ -391,10 +397,16 @@ func (s *Server) handleIngest(w http.ResponseWriter, r *http.Request) {
 		}
 		ev := store.Event{ID: store.NewID("ev"), SourceID: in.SourceID, EventID: e.EventID, TS: ts, Data: sigma.RedactMap(e.Data)}
 		s.Store.AddEvent(ev)
+		if s.OS != nil {
+			s.OS.IndexDoc(ev.ID, map[string]any{"event_id": ev.EventID, "source_id": ev.SourceID, "asset_id": src.AssetID, "ts": ev.TS.UTC(), "data": fmt.Sprintf("%v", ev.Data)})
+		}
 		accepted++
 		s.detect(ev, src.AssetID)
 	}
 	s.Store.Audit(fmt.Sprintf("ingest %s accepted=%d dups=%d dead=%d", in.SourceID, accepted, dups, dead))
+	if s.Events != nil {
+		s.Events.Publish("sentinel.ingest", map[string]any{"source": in.SourceID, "accepted": accepted, "dups": dups, "dead": dead})
+	}
 	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	writeJSON(w, 202, map[string]any{"accepted": accepted, "duplicates": dups, "dead_letter": dead}, c)
 }
@@ -423,6 +435,9 @@ func (s *Server) detect(ev store.Event, assetID string) {
 		if hit, why := fn(flat); hit {
 			d := store.Detection{ID: store.NewID("det"), RuleID: rl.ID, EventID: ev.ID, AssetID: assetID, Severity: rl.Level, Evidence: why, CreatedAt: time.Now().UTC()}
 			s.Store.AddDetection(d)
+			if s.Events != nil {
+				s.Events.Publish("sentinel.detection", map[string]any{"rule": rl.ID, "event": ev.ID})
+			}
 			s.groupIncident(rl.ID, assetID)
 		}
 	}
@@ -619,6 +634,9 @@ func (s *Server) handleIncidentAction(w http.ResponseWriter, r *http.Request) {
 	in.Status = "contained"
 	s.Store.Incid[id] = in
 	s.Store.Audit("incident.contain " + id)
+	if s.Events != nil {
+		s.Events.Publish("sentinel.contain", map[string]any{"incident": id})
+	}
 	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	writeJSON(w, 200, map[string]any{"incident": id, "status": "contained (mock — no real action)"}, c)
 }
@@ -810,9 +828,42 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"data": out}, c)
 }
 
+func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
+	c := cid(r)
+	q := r.URL.Query().Get("q")
+	if q == "" {
+		writeProblem(w, c, 400, "Bad Request", "q required")
+		return
+	}
+	if s.OS == nil {
+		writeProblem(w, c, 501, "Not Implemented", "OpenSearch not configured (OPENSEARCH_URL); lexical /events available")
+		return
+	}
+	size := 20
+	hits, err := s.OS.Search(q, size)
+	if err != nil {
+		writeProblem(w, c, 503, "Unavailable", "opensearch error: "+err.Error()[:200])
+		return
+	}
+	writeJSON(w, 200, map[string]any{"hits": hits, "engine": "opensearch"}, c)
+}
+
 func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	c := cid(r)
 	writeJSON(w, 200, map[string]any{"events": len(s.Store.Events), "detections": len(s.Store.Detect), "incidents": len(s.Store.Incid), "dead_letter": s.Store.Dead}, c)
+}
+
+func hasScope(have []string, need []string) bool {
+	set := map[string]bool{}
+	for _, x := range have {
+		set[x] = true
+	}
+	for _, n := range need {
+		if set[n] {
+			return true
+		}
+	}
+	return false
 }
 
 func trunc(s string, n int) string {

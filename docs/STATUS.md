@@ -63,3 +63,9 @@ Go `services/api` (chi): routers per module, `internal/sigma` compiler, `interna
 - Fixes: GET /events, CORS (* demo, prod restrict), secret KEY redaction (RedactMap key-name match + test), trunc() panic guard, Problem json tags.
 - Web: tsc clean, build ok (5 routes); 5 real screenshots docs/screenshots/s-*.png (live demo data, incl. contained incident + redacted events).
 - Remaining: Phase 4 (OpenSearch/Kafka/NATS, perms matrix verify), Phase 5 (a11y/perf/sec/backup hardening), Phase 6 (precision/recall bench, recording, release tag).
+
+## Phase 4 CLOSED (2026-11-29)
+- NATS bus (core + JetStream-preferred, best-effort): ingest/detection/contain publish; live vs ephemeral nats:2 -js, DEMO_OK, no errors.
+- OpenSearch 2.19.8 (single-node, security-disabled demo): client index/search/ensure; live: 2 docs indexed, /events/search?q=mimikatz -> 1 hit score 0.67. Real finding fixed: standard analyzer kept mimikatz.exe whole -> mapping switched to simple analyzer (documented).
+- Roles matrix verified by TestRolesMatrix (owner/admin/member/viewer x ingest/manage/read/anon).
+- Remaining honest gaps: Kafka (NATS chosen instead, allowed), ClickHouse, OIDC discovery, Rust agent, real LLM analyst/embeddings, real scanners, pooled infra, multi-host bench, screenshots refresh (Phase 3 shots show pre-CORS fetch errors on data pages - retake queued Phase 6), release tag.

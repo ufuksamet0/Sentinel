@@ -179,6 +179,62 @@ func TestRevokedKeyRejected(t *testing.T) {
 	}
 }
 
+func TestRolesMatrix(t *testing.T) {
+	s := newTest()
+	post := func(path, key, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", path, bytes.NewReader([]byte(body)))
+		if key != "" {
+			r.Header.Set("X-API-Key", key)
+		}
+		r.Header.Set("Content-Type", "application/json")
+		rr := httptest.NewRecorder()
+		s.Routes().ServeHTTP(rr, r)
+		return rr
+	}
+	get := func(path, key string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", path, nil)
+		if key != "" {
+			r.Header.Set("X-API-Key", key)
+		}
+		rr := httptest.NewRecorder()
+		s.Routes().ServeHTTP(rr, r)
+		return rr
+	}
+	mk := func(role, by string) string {
+		rr := post("/keys", by, `{"name":"`+role+`","role":"`+role+`"}`)
+		if rr.Code != 201 {
+			t.Fatalf("mk %s: %d %s", role, rr.Code, rr.Body.String())
+		}
+		var kr struct {
+			APIKey string `json:"api_key"`
+		}
+		_ = json.NewDecoder(rr.Body).Decode(&kr)
+		return kr.APIKey
+	}
+	owner := mk("owner", "")
+	member := mk("member", owner)
+	viewer := mk("viewer", owner)
+	admin := mk("admin", owner)
+	if c := post("/ingest/events", member, `{"source_id":"nope","events":[]}`).Code; c != 404 {
+		t.Fatalf("member ingest should route (404), got %d", c)
+	}
+	if c := post("/ingest/events", viewer, `{"source_id":"nope","events":[]}`).Code; c != 403 {
+		t.Fatalf("viewer ingest should be 403, got %d", c)
+	}
+	if c := get("/incidents", viewer).Code; c != 200 {
+		t.Fatalf("viewer read should be 200, got %d", c)
+	}
+	if c := post("/rules", member, `{"name":"x","selection":{"a":"b"}}`).Code; c != 403 {
+		t.Fatalf("member rule create should be 403, got %d", c)
+	}
+	if c := post("/rules", admin, `{"name":"x","selection":{"a":"b"}}`).Code; c != 201 {
+		t.Fatalf("admin rule create should be 201, got %d", c)
+	}
+	if c := post("/rules", "", `{"name":"x","selection":{"a":"b"}}`).Code; c != 401 {
+		t.Fatalf("anon mutate should be 401, got %d", c)
+	}
+}
+
 func TestProblemEnvelope(t *testing.T) {
 	s := newTest()
 	rq := httptest.NewRequest("POST", "/keys", bytes.NewReader([]byte(`{"name":"o"}`)))
