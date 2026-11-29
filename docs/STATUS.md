@@ -69,3 +69,11 @@ Go `services/api` (chi): routers per module, `internal/sigma` compiler, `interna
 - OpenSearch 2.19.8 (single-node, security-disabled demo): client index/search/ensure; live: 2 docs indexed, /events/search?q=mimikatz -> 1 hit score 0.67. Real finding fixed: standard analyzer kept mimikatz.exe whole -> mapping switched to simple analyzer (documented).
 - Roles matrix verified by TestRolesMatrix (owner/admin/member/viewer x ingest/manage/read/anon).
 - Remaining honest gaps: Kafka (NATS chosen instead, allowed), ClickHouse, OIDC discovery, Rust agent, real LLM analyst/embeddings, real scanners, pooled infra, multi-host bench, screenshots refresh (Phase 3 shots show pre-CORS fetch errors on data pages - retake queued Phase 6), release tag.
+
+## Phase 5 CLOSED (2026-11-29)
+- Guardrails: per-identity token bucket (300rpm/40 burst, 429+Retry-After, state on Server), security headers (nosniff/DENY/no-referrer/Permissions-Policy/CSP), 5MB body cap (413). TestGuardrails (3) green.
+- Full suite green; bench N=50: ingest p50 0.46ms p95 0.65ms, first-detection 0.4ms (docs/evidence/bench-sentinel.json).
+- Backup: scripts/backup.sh (sqlite copy + metrics snapshot; pg_dump path verified Phase 3). Live: metrics {events:50, detections:50}.
+- Web: tsc clean, build ok. Deps: go list recorded (chi, pgx, redis n/a, nats, osearch-stdlib).
+- Honest note: burst allows 40 rps spikes; sustained >rpm throttled (bench used RATE_LIMIT_RPM=0 to measure engine, documented).
+- Remaining: Phase 6 (precision/recall bench vs labeled set, shots refresh with redaction fix, demo recording, release tag).

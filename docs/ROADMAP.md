@@ -4,5 +4,6 @@
 - [x] Phase 2 vertical slice E2E + demo.sh + docs.
 - [ ] Phase 3: PG wiring verify, scanner binaries where available, web build + shots, export/import backup.
 - [x] Phase 4 (2026-11-29): NATS+OpenSearch+perms: real providers/HW, OpenSearch/Kafka/NATS, perms matrix verify.
-- [ ] Phase 5: a11y/perf/sec/backup hardening.
+- [x] Phase 5 (2026-11-29): guardrails, bench, backup, tsc/build green.
+- [ ] Phase 6 (precision/recall bench, shots refresh, demo recording, release tag).
 - [ ] Phase 6: precision/recall bench, shots, demo recording, release.

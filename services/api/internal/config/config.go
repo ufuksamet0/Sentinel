@@ -13,6 +13,7 @@ type Config struct {
 	OSURL       string
 	AdminToken  string
 	WindowSize  int
+	RateLimitRPM int
 }
 
 func FromEnv() Config {
@@ -24,6 +25,7 @@ func FromEnv() Config {
 		OSURL:       os.Getenv("OPENSEARCH_URL"),
 		AdminToken:  os.Getenv("ADMIN_TOKEN"),
 		WindowSize:  envInt("WINDOW_SIZE", 1000),
+		RateLimitRPM: envInt("RATE_LIMIT_RPM", 300),
 	}
 }
 
