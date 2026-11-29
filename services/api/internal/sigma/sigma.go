@@ -10,6 +10,7 @@ import (
 // Unsupported constructs (aggregations, near, wildcards beyond contains) are REJECTED, not emulated.
 
 var secretRe = regexp.MustCompile(`(?i)(api[_-]?key|secret|passwd|password|token)\s*[:=]\s*\S+`)
+var secretKeyRe = regexp.MustCompile(`(?i)^(api[_-]?key|secret|passwd|password|token)$`)
 
 func Redact(s string) string {
 	return secretRe.ReplaceAllString(s, "$1=[REDACTED]")
@@ -18,6 +19,10 @@ func Redact(s string) string {
 func RedactMap(m map[string]any) map[string]any {
 	out := map[string]any{}
 	for k, v := range m {
+		if secretKeyRe.MatchString(k) {
+			out[k] = "[REDACTED]"
+			continue
+		}
 		if str, ok := v.(string); ok {
 			out[k] = Redact(str)
 		} else {

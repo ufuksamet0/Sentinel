@@ -32,11 +32,14 @@ func TestRedact(t *testing.T) {
 	if got := Redact("api_key=SECRET123 hi"); got == "api_key=SECRET123 hi" || len(got) == 0 {
 		t.Fatalf("not redacted: %s", got)
 	}
-	m := RedactMap(map[string]any{"a": "token=abc", "b": 1})
+	m := RedactMap(map[string]any{"a": "token=abc", "b": 1, "api_key": "SECRET", "Password": "x"})
 	if m["a"] == "token=abc" {
 		t.Fatal("map not redacted")
 	}
 	if m["b"] != 1 {
 		t.Fatal("non-string changed")
+	}
+	if m["api_key"] != "[REDACTED]" || m["Password"] != "[REDACTED]" {
+		t.Fatalf("secret keys not redacted: %+v", m)
 	}
 }

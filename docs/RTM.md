@@ -7,4 +7,7 @@
 | Analyst citations + injection-as-data | handleAnalysis | E2E quote+redact | verified extractive; LLM absent |
 | Compliance evidence, no cert claims | assess/reports | demo | verified |
 | Audit append-only, keys hash/revoke | store + handlers | revoke test | verified |
-| OpenSearch/Kafka/ClickHouse/NATS/Rust/OIDC/real scanners | — | — | unverified, queued |
+| PG persistence | write-through + load + restart | live e2e + counts | verified |
+| Backup | server-image pg_dump | 16KB/33 entries | verified |
+| CORS demo | *-origin middleware | UI fetch fixed | verified (prod restrict queued) |
+| Real scanners/OpenSearch/Kafka/ClickHouse/NATS/Rust/OIDC | — | — | unverified, queued |

@@ -41,3 +41,25 @@ Go `services/api` (chi): routers per module, `internal/sigma` compiler, `interna
 - PG: 001_init.sql 18 CREATEs → 15 tables on postgres:17; compose config valid.
 - Web: tsc clean, build ok (/, /events, /rules, /incidents, /findings).
 - Remaining: Phase 3 (PG wiring verify, real scanners where present, shots, backup), Phase 4-6. 04-Aegis..10-Aegis BLOCKED.
+
+## Phase 3 progress (2026-11-29)
+- pgx added; memory live + PG write-through (11 sync points) + load-on-start (Seen rebuilt, dedup survives restart).
+- PG e2e on postgres:17: 001 18 CREATEs, DEMO_OK with db=true; counts assets1/events2/dets1/incs1/findings3/keys1; restart → bootstrap 401 + assets listed (durable).
+- Scanners: trivy/gitleaks/osv-scanner absent on host (probe confirms) → synthetic labeled path verified; real-binary branch queued.
+- Backup: scripts/backup.sh via server-image pg_dump (16KB, 33 entries) BACKUP_OK.
+- Fix: client UI CORS (demo *-origin, prod must restrict); GET /events explorer endpoint added.
+
+## Phase 3 progress (2026-11-29)
+- pgx added; memory live + PG write-through (11 sync points) + load-on-start (Seen rebuilt, dedup survives restart).
+- PG e2e on postgres:17: 001 18 CREATEs, DEMO_OK with db=true; counts assets1/events2/dets1/incs1/findings3/keys1; restart -> bootstrap 401 + assets listed (durable).
+- Scanners: trivy/gitleaks/osv-scanner absent on host (probe confirms) -> synthetic labeled path verified; real-binary branch queued.
+- Backup: scripts/backup.sh via server-image pg_dump (16KB, 33 entries) BACKUP_OK.
+- Fix: client UI CORS (demo *-origin, prod must restrict); GET /events explorer endpoint added.
+
+## Phase 3 CLOSED (2026-11-29)
+- pgx persistence: write-through (11 points) + load-on-start (Seen rebuilt); PG e2e DEMO_OK db=true; restart durable (bootstrap 401, assets listed).
+- Scanners probed absent -> synthetic-fixture path verified (labeled); real-binary branch queued.
+- Backup: scripts/backup.sh server-image pg_dump 16KB/33entries BACKUP_OK.
+- Fixes: GET /events, CORS (* demo, prod restrict), secret KEY redaction (RedactMap key-name match + test), trunc() panic guard, Problem json tags.
+- Web: tsc clean, build ok (5 routes); 5 real screenshots docs/screenshots/s-*.png (live demo data, incl. contained incident + redacted events).
+- Remaining: Phase 4 (OpenSearch/Kafka/NATS, perms matrix verify), Phase 5 (a11y/perf/sec/backup hardening), Phase 6 (precision/recall bench, recording, release tag).

@@ -101,6 +101,19 @@ func isPublic(p string) bool {
 
 func (s *Server) Routes() http.Handler {
 	r := chi.NewRouter()
+	// CORS for local demo UI (same-host dev). Production must restrict origins.
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, rq *http.Request) {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-API-Key, Authorization, X-Request-ID")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+			if rq.Method == "OPTIONS" {
+				w.WriteHeader(204)
+				return
+			}
+			next.ServeHTTP(w, rq)
+		})
+	})
 	r.Get("/healthz", func(w http.ResponseWriter, rq *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}, cid(rq)) })
 	r.Get("/readyz", func(w http.ResponseWriter, rq *http.Request) { writeJSON(w, 200, map[string]any{"ready": true, "db": s.Cfg.DatabaseURL != ""}, cid(rq)) })
 	r.Get("/metrics", s.handleMetrics)
@@ -178,6 +191,7 @@ func (s *Server) handleCreateKey(w http.ResponseWriter, r *http.Request) {
 	k := store.APIKey{ID: store.NewID("key"), Name: in.Name, Hash: hash, Prefix: prefix, Scopes: scopes, Role: role, CreatedAt: time.Now().UTC()}
 	s.Store.Keys[k.ID] = k
 	s.Store.Audit("key.create " + k.ID)
+	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	writeJSON(w, 201, map[string]any{"id": k.ID, "prefix": prefix, "role": role, "scopes": scopes, "api_key": raw}, c)
 }
 
@@ -200,6 +214,7 @@ func (s *Server) handleRevokeKey(w http.ResponseWriter, r *http.Request) {
 	k.Revoked = true
 	s.Store.Keys[k.ID] = k
 	s.Store.Audit("key.revoke " + k.ID)
+	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	w.Header().Set("X-Request-ID", c)
 	w.WriteHeader(204)
 }
@@ -225,6 +240,7 @@ func (s *Server) handleEnroll(w http.ResponseWriter, r *http.Request) {
 	s.Store.Assets[a.ID] = a
 	s.Store.Enroll[e.ID] = e
 	s.Store.Audit("asset.enroll " + a.ID)
+	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	writeJSON(w, 201, map[string]any{"asset": a, "enrollment_token": raw, "expires_at": e.ExpiresAt.UTC()}, c)
 }
 
@@ -302,6 +318,7 @@ func (s *Server) handleCreateSource(w http.ResponseWriter, r *http.Request) {
 	src := store.Source{ID: store.NewID("src"), AssetID: in.AssetID}
 	s.Store.Sources[src.ID] = src
 	s.Store.Audit("source.create " + src.ID)
+	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	writeJSON(w, 201, src, c)
 }
 
@@ -378,6 +395,7 @@ func (s *Server) handleIngest(w http.ResponseWriter, r *http.Request) {
 		s.detect(ev, src.AssetID)
 	}
 	s.Store.Audit(fmt.Sprintf("ingest %s accepted=%d dups=%d dead=%d", in.SourceID, accepted, dups, dead))
+	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	writeJSON(w, 202, map[string]any{"accepted": accepted, "duplicates": dups, "dead_letter": dead}, c)
 }
 
@@ -453,6 +471,7 @@ func (s *Server) handleCreateRule(w http.ResponseWriter, r *http.Request) {
 	s.Store.Rules[rl.ID] = rl
 	s.Store.RuleVers = append(s.Store.RuleVers, store.RuleVersion{RuleID: rl.ID, Version: 1, Selection: in.Selection, CreatedAt: time.Now().UTC()})
 	s.Store.Audit("rule.create " + rl.ID)
+	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	writeJSON(w, 201, rl, c)
 }
 
@@ -475,6 +494,7 @@ func (s *Server) handleDeleteRule(w http.ResponseWriter, r *http.Request) {
 	}
 	delete(s.Store.Rules, id)
 	s.Store.Audit("rule.delete " + id)
+	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	w.Header().Set("X-Request-ID", c)
 	w.WriteHeader(204)
 }
@@ -546,6 +566,7 @@ func (s *Server) handleCreateIncident(w http.ResponseWriter, r *http.Request) {
 	ni := store.Incident{ID: store.NewID("inc"), RuleID: in.RuleID, AssetID: in.AssetID, Status: "open", CreatedAt: time.Now().UTC()}
 	s.Store.Incid[ni.ID] = ni
 	s.Store.Audit("incident.create " + ni.ID)
+	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	writeJSON(w, 201, ni, c)
 }
 
@@ -565,6 +586,7 @@ func (s *Server) handleAssign(w http.ResponseWriter, r *http.Request) {
 	in.Status = "assigned"
 	s.Store.Incid[id] = in
 	s.Store.Audit("incident.assign " + id)
+	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	writeJSON(w, 200, in, c)
 }
 
@@ -597,6 +619,7 @@ func (s *Server) handleIncidentAction(w http.ResponseWriter, r *http.Request) {
 	in.Status = "contained"
 	s.Store.Incid[id] = in
 	s.Store.Audit("incident.contain " + id)
+	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	writeJSON(w, 200, map[string]any{"incident": id, "status": "contained (mock — no real action)"}, c)
 }
 
@@ -691,6 +714,7 @@ func (s *Server) handleScan(w http.ResponseWriter, r *http.Request) {
 		s.Store.Findings = append(s.Store.Findings, store.Finding{ID: store.NewID("fnd"), JobID: job.ID, Severity: f[0], Title: f[1] + " :: " + f[2], Synthetic: true, CreatedAt: time.Now().UTC()})
 	}
 	s.Store.Audit("scan.run " + job.ID + " backend=" + backend)
+	store.BestEffortSync(s.Store, s.Cfg.DatabaseURL)
 	writeJSON(w, 201, job, c)
 }
 
