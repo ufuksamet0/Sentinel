@@ -30,7 +30,7 @@ api("POST", "/ingest/events", {"source_id": src, "events": evs}, key)
 dets = set()
 import time
 for _ in range(30):
-    inc = api("GET", "/incidents", key)["data"]
+    inc = api("GET", "/incidents", None, key)["data"]
     if inc:
         break
     time.sleep(0.5)
@@ -42,7 +42,7 @@ for i in inc:
     cited.update(an["citations"])
 # map citations (detection event ids are internal ev_* ids, not source event_ids) -> resolve via events list
 evmap = {}
-for e in api("GET", "/events?limit=100", key)["data"]:
+for e in api("GET", "/events?limit=100", None, key)["data"]:
     evmap[e["id"]] = e["event_id"]
 flagged = {evmap.get(c, "?") for c in cited}
 tp = fp = fn = 0

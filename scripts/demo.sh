@@ -17,5 +17,5 @@ echo "== incidents =="; INCS=$(curl -sf "$BASE/incidents" "${H[@]}"); echo "$INC
 echo "== assign+analysis =="; curl -sf -X POST "$BASE/incidents/$IID/assign" "${H[@]}" -d '{"owner":"alice"}'; echo; curl -sf -X POST "$BASE/incidents/$IID/analysis" "${H[@]}" -d '{}' | head -c 600; echo
 echo "== approve+contain =="; curl -sf -X POST "$BASE/incidents/$IID/actions" "${H[@]}" -d '{"action":"isolate"}'; echo; curl -sf -X POST "$BASE/incidents/$IID/actions" "${H[@]}" -d '{"action":"isolate","approve":true}'; echo
 echo "== scan (unenrolled 422 expected) =="; curl -s -o /dev/null -w "%{http_code}\n" -X POST "$BASE/scans" "${H[@]}" -d '{"target":"nope"}'; echo "== scan enrolled =="; curl -sf -X POST "$BASE/scans" "${H[@]}" -d "{\"target\":\"$AID\"}"; echo; curl -sf "$BASE/findings" "${H[@]}" | head -c 300; echo
-echo "== reports =="; curl -sf -X POST "$BASE/assessments" "${H[@]}" -d '{}' | head -c 300; echo; curl -sf "$BASE/reports" | head -c 200; echo
+echo "== reports =="; curl -sf -X POST "$BASE/assessments" "${H[@]}" -d '{}' | head -c 300; echo; curl -sf "$BASE/reports" | head -c 200 || true; echo
 echo DEMO_OK

@@ -20,7 +20,7 @@ key = api("POST", "/keys", {"name": "bench"})["api_key"]
 H = key
 repo = tempfile.mkdtemp()
 api("POST", "/assets/enroll", {"name": "bench", "owner": "b"}, H)
-proj_assets = api("GET", "/assets", H)["data"]
+proj_assets = api("GET", "/assets", None, H)["data"]
 aid = proj_assets[0]["id"]
 src = api("POST", "/sources", {"asset_id": aid}, H)["id"]
 api("POST", "/rules", {"name": "bench", "level": "high", "selection": {"Image": {"contains": "bench"}}}, H)
@@ -41,7 +41,7 @@ for i in range(N):
 t1 = time.perf_counter()
 hits = None
 for _ in range(60):
-    d = api("GET", "/incidents", H)["data"]
+    d = api("GET", "/incidents", None, H)["data"]
     if d:
         break
     time.sleep(0.5)

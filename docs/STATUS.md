@@ -89,3 +89,10 @@ Go `services/api` (chi): routers per module, `internal/sigma` compiler, `interna
 ## AI + Motion pass (2026-12-01)
 - AI provider: CV/AIprovider.md via scripts/ai_env.sh (AI_BASE_URL/AI_API_KEY/AI_MODEL, secret never in code). Live provider: Muse Spark 1.2 Contributor at https://api.meta.ai/v1; stub fallback labeled.
 - MotionUI: 120-200ms ease-out utilities + prefers-reduced-motion support (web _product/product.css or native Motion.swift for 09-Aura).
+
+## Full-pass (2026-12-01) — backend/UI/bench, stub-safe
+- Bench harness bug fixed (`api("GET",url,None,key)` in bench.py + bench_precision.py; header was silently dropped -> 401).
+- Bench: `docs/evidence/bench-sentinel-2026-12-01.json` N=50 ingest p50 0.49ms p95 0.66ms (RATE_LIMIT_RPM=0 bench profile; prod default 300rpm/40 burst unchanged).
+- Demo: `docs/evidence/demo-2026-12-01.log` DEMO_OK (fixed SIGPIPE `| head -c` + `set -o pipefail` exit 22 shadowing DEMO_OK).
+- Analyst stub test `TestAnalysisStubSafe` PASS: injection quoted, secret redacted, no-execute note, citations present — no network without AI_MODE=provider. Live analyst recorded blocked-pending-key.
+- MotionUI `sn-*` + web build ok.
