@@ -85,3 +85,7 @@ Go `services/api` (chi): routers per module, `internal/sigma` compiler, `interna
 - DEMO_SCRIPT (90s), INTERVIEW, RELEASE notes, README (shots+arch+resume).
 - Final: build/vet/test green, DEMO_OK, tag v0.6.0.
 - 03-Sentinel DONE. 04-Atlas UNBLOCKED on sign-off.
+
+## AI + Motion pass (2026-12-01)
+- AI provider: CV/AIprovider.md via scripts/ai_env.sh (AI_BASE_URL/AI_API_KEY/AI_MODEL, secret never in code). Live provider: Muse Spark 1.2 Contributor at https://api.meta.ai/v1; stub fallback labeled.
+- MotionUI: 120-200ms ease-out utilities + prefers-reduced-motion support (web _product/product.css or native Motion.swift for 09-Aura).
