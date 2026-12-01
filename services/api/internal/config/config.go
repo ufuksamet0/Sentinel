@@ -20,7 +20,7 @@ func FromEnv() Config {
 	return Config{
 		Addr:        envOr("ADDR", ":8090"),
 		DatabaseURL: os.Getenv("DATABASE_URL"),
-		AllowAnon:   envOr("ALLOW_ANON", "true") == "true",
+		AllowAnon:   envOr("ALLOW_ANON", "false") == "true",
 		NATSURL:     os.Getenv("NATS_URL"),
 		OSURL:       os.Getenv("OPENSEARCH_URL"),
 		AdminToken:  os.Getenv("ADMIN_TOKEN"),

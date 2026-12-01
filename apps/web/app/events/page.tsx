@@ -1,9 +1,5 @@
-"use client";
-import { useEffect, useState } from "react";
-const base = process.env.NEXT_PUBLIC_API || "http://localhost:8090";
-const path = "/events?limit=20";
-export default function P() {
-  const [d, setD] = useState<any>(null);
-  useEffect(() => { fetch(base + path).then(r => r.json()).then(setD).catch(e => setD({error: String(e)})); }, []);
-  return (<main><h1 style={{textTransform:'capitalize'}}>events</h1><pre tabIndex={0}>{JSON.stringify(d, null, 2)}</pre></main>);
-}
+'use client';
+import {useEffect,useState} from 'react';
+import {request,accessKey} from '../_product/client';
+import ActionForm from '../_product/ActionForm';
+export default function Page(){const [events,setEvents]=useState<any[]>([]),[error,setError]=useState('');async function load(){try{setEvents((await request('/events')).data||[]);}catch(e){setError(String(e));}}useEffect(()=>{if(accessKey())void load();},[]);return <section><h1>Security events</h1><ActionForm title="Ingest events" path="/ingest/events" fields={[{name:'source_id',label:'Source ID'},{name:'events',label:'Events (JSON array)',type:'json',initial:'[{"event_id":"login-1","data":{"action":"failed_login"}}]'}]} onSaved={()=>void load()}/><button onClick={load}>Refresh events</button>{error&&<p role="alert">{error}</p>}{events.length===0?<p>No events received.</p>:events.map(event=><details key={event.id}><summary>{event.event_id} · {event.ts}</summary><pre>{JSON.stringify(event.data,null,2)}</pre></details>)}</section>;}

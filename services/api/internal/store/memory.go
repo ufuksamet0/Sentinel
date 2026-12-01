@@ -8,11 +8,12 @@ import (
 )
 
 type Asset struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Owner     string    `json:"owner"`
-	Revoked   bool      `json:"revoked"`
-	CreatedAt time.Time `json:"created_at"`
+	RuntimeContainer string    `json:"runtime_container,omitempty"`
+	ID               string    `json:"id"`
+	Name             string    `json:"name"`
+	Owner            string    `json:"owner"`
+	Revoked          bool      `json:"revoked"`
+	CreatedAt        time.Time `json:"created_at"`
 }
 
 type Enrollment struct {
@@ -105,34 +106,34 @@ type Approval struct {
 }
 
 type APIKey struct {
-	ID        string   `json:"id"`
-	Name      string   `json:"name"`
-	Hash      string   `json:"-"`
-	Prefix    string   `json:"prefix"`
-	Scopes    []string `json:"scopes"`
-	Role      string   `json:"role"`
-	Revoked   bool     `json:"revoked"`
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Hash      string    `json:"-"`
+	Prefix    string    `json:"prefix"`
+	Scopes    []string  `json:"scopes"`
+	Role      string    `json:"role"`
+	Revoked   bool      `json:"revoked"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
 type Memory struct {
-	mu       sync.Mutex
-	Assets   map[string]Asset
-	Enroll   map[string]Enrollment
-	Beats    map[string]Heartbeat
-	Sources  map[string]Source
-	Events   []Event
-	Seen     map[string]bool // source|event_id dedup
-	Dead     int
-	Rules    map[string]Rule
-	RuleVers []RuleVersion
-	Detect   []Detection
-	Findings []Finding
-	Jobs     map[string]ScanJob
-	Vuln     map[string]bool
-	Incid    map[string]Incident
-	Approvals []Approval
-	Keys     map[string]APIKey
+	mu         sync.Mutex
+	Assets     map[string]Asset
+	Enroll     map[string]Enrollment
+	Beats      map[string]Heartbeat
+	Sources    map[string]Source
+	Events     []Event
+	Seen       map[string]bool // source|event_id dedup
+	Dead       int
+	Rules      map[string]Rule
+	RuleVers   []RuleVersion
+	Detect     []Detection
+	Findings   []Finding
+	Jobs       map[string]ScanJob
+	Vuln       map[string]bool
+	Incid      map[string]Incident
+	Approvals  []Approval
+	Keys       map[string]APIKey
 	AuditTrail []string
 }
 

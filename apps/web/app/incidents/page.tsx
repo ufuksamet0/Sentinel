@@ -1,9 +1,5 @@
-"use client";
-import { useEffect, useState } from "react";
-const base = process.env.NEXT_PUBLIC_API || "http://localhost:8090";
-const path = {events:"/incidents", rules:"/rules", incidents:"/incidents", findings:"/findings"}["incidents"];
-export default function P() {
-  const [d, setD] = useState<any>(null);
-  useEffect(() => { fetch(base + path).then(r => r.json()).then(setD).catch(e => setD({error: String(e)})); }, []);
-  return (<main><h1 style={{textTransform:'capitalize'}}>incidents</h1><pre tabIndex={0}>{JSON.stringify(d, null, 2)}</pre></main>);
-}
+'use client';
+import {useEffect,useState} from 'react';
+import {request,accessKey} from '../_product/client';
+import ActionForm from '../_product/ActionForm';
+export default function Page(){const [incidents,setIncidents]=useState<any[]>([]),[error,setError]=useState(''),[analysis,setAnalysis]=useState<any>(null);async function load(){try{setIncidents((await request('/incidents')).data||[]);}catch(e){setError(String(e));}}useEffect(()=>{if(accessKey())void load();},[]);return <section><h1>Incidents</h1><p>Review evidence before approving a runtime action. Pause suspends container processes; resume reverses that action.</p><button onClick={load}>Refresh incidents</button>{error&&<p role="alert">{error}</p>}{incidents.length===0?<p>No incidents yet. Matching events create incidents automatically.</p>:incidents.map(incident=><article className="product-form" key={incident.id}><h2>{incident.id}</h2><p>{incident.status} · asset {incident.asset_id} · owner {incident.owner||'Unassigned'}</p><button onClick={async()=>{try{setAnalysis(await request('/incidents/'+incident.id+'/analysis',{}));}catch(e){setError(String(e));}}}>Analyze evidence with configured AI</button><ActionForm title="Assign incident" path={'/incidents/'+incident.id+'/assign'} fields={[{name:'owner',label:'Responsible analyst'}]} onSaved={()=>void load()}/><ActionForm title="Approve runtime action" path={'/incidents/'+incident.id+'/actions'} fields={[{name:'action',label:'Action',options:['pause','resume']},{name:'approve',label:'I reviewed the target and approve this action',type:'checkbox'}]} onSaved={()=>void load()}/></article>)}{analysis&&<section><h2>Evidence analysis</h2><p style={{whiteSpace:'pre-wrap'}}>{analysis.summary}</p><p>Verified references: {analysis.citations?.join(', ')}</p></section>}</section>;}

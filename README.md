@@ -1,74 +1,46 @@
-# Sentinel — defensive security ops for explicitly authorized infrastructure
+# Sentinel — yetkili varlıklar için güvenlik operasyonları
 
-Enroll assets (expiring tokens) → ingest batched logs (dedup, out-of-order safe, redacted) → Sigma-subset detection (versioned rules, evidence) → grouped incidents → approval-gated mock containment → extractive analyst (citations, logs-as-data) → sandbox compliance export.
+Varlık/log kaydı, kurallar, gerçek Trivy/Gitleaks, kanıt kimlikleri doğrulanan AI analizi, onaylı container pause/resume.
 
-## Quick start (<3 min)
+Ürünleştirme uygulanıyor. Derleme, birim testi ve canlı kanıtlar ayrı izlenir; bu sürüm tüm kabul testleri tamamlanmış bir final release olarak etiketlenmedi.
 
-```bash
-cd services/api
-go build ./... && go test ./...
-ADDR=:8090 ALLOW_ANON=true go run .
-# new terminal:
-BASE_URL=http://localhost:8090 bash ../../scripts/demo.sh
+## Bağımsız kurulum
+
+macOS, Linux veya Windows üzerinde Python 3.12+ ve Linux container çalıştırabilen Docker Desktop/Engine + Compose gerekir. Bu klasör diğer dokuz proje olmadan kullanılabilir.
+
+```sh
+python3 scripts/product.py up --build -d
 ```
 
-Demo: enroll → source → rule → ingest (dup/out-of-order/injection/secret) → detection → incident → assign → analysis → approve → containment → scan → findings → report.
+Windows PowerShell'de aynı komutu `python` ile çalıştırın. Arayüz: http://localhost:3003. İlk açılışta **Create owner access**, ardından anahtarı **Copy access key for recovery** ile güvenli biçimde saklayın. Anahtar tarayıcı sekmesi oturumunda tutulur.
 
-## Roles
+Sağlayıcı için `AI_PROVIDER_FILE` ortam değişkenini özel dosyanıza ayarlayın. CV paketi içinde üst klasördeki AIprovider.md otomatik okunur. Dosya biçimi `baseurl=...`, `api=...`, `model id=...`; alternatif olarak AI_BASE_URL, AI_API_KEY, AI_MODEL ortam değişkenlerini kullanın. Kimlik bilgilerini repoya eklemeyin. Web'de sağlayıcı yapılandırması yetkili ve gerekli bağlamın dışarı gönderilmesini belirler. Normal testler sağlayıcıya çağrı yapmaz.
 
-owner/admin: manage; member: ingest; viewer: read-only. First POST /keys bootstraps owner.
+Demo için açıkça `AI_MODE=demo` kullanın. OmniStudio medya demosu ayrıca `MEDIA_BACKEND=demo` ister. Ürün profili model hatasında sentetik başarıya dönmez. `.env.example` port ve yerel model ayarlarını açıklar. Python sağlayıcı istemcilerinde `AI_DAILY_REQUEST_LIMIT` varsayılanı 1000 dış istek/UTC gündür; 0 dış çağrıyı kapatır.
 
-## Profiles
+## İşletim ve yedek
 
-- Minimal: in-memory store (default).
-- Advanced: Postgres (migrations/001_init.sql) write-through — Phase 3. OpenSearch/Kafka/ClickHouse/Temporal/NATS: queued, marked unverified.
-
-## Honest limits
-
-No real LLM analyst (extractive only), no Trivy/Gitleaks binaries here (synthetic fixture scans labeled), no live containment actions (mock approval), no OIDC, no external scan targets (enrolled assets only).
-
-## Screenshots (real, 1280x720, live demo incl. [REDACTED])
-
-- Overview: `docs/screenshots/s-overview.png`
-- Events (redacted): `docs/screenshots/s-events.png`
-- Rules: `docs/screenshots/s-rules.png`
-- Incidents (contained): `docs/screenshots/s-incidents.png`
-- Findings (synthetic-labeled): `docs/screenshots/s-findings.png`
-
-## Architecture
-
-```mermaid
-flowchart LR
-  UI[Next.js :3000] --> GW[Go gateway :8090]
-  CLI[demo.sh] --> GW
-  GW --> SG[internal/sigma compiler]
-  GW --> SC[scan adapters]
-  GW --> MEM[(memory live)]
-  MEM -.-> PG[(Postgres write-through)]
-  GW -.-> NATS[(events best-effort)]
-  GW -.-> OS[(OpenSearch demo)]
+```sh
+python3 scripts/product.py ps
+python3 scripts/product.py logs --tail 100
+python3 scripts/product.py backup ../03-Sentinel-backup.tar.gz
+python3 scripts/product.py restore ../03-Sentinel-backup.tar.gz --target ../03-Sentinel-restored
+python3 scripts/product.py stop
+python3 scripts/product.py start
 ```
 
-## Configuration
+Yedek komutu tutarlılık için bu ürünün servislerini durdurur, /data ve /work volume içeriğini alır ve önceden çalışan servisleri yeniden başlatır. Model cache'i hariçtir. Kurulum şifreleme/imza anahtarları yedeğe dahildir; arşivi özel saklayın. Restore yalnız boş ayrı dizine çıkarır ve SHA-256 kontrol eder; çalışan volume'u otomatik değiştirmez. `down -v` veriyi siler; rutin durdurmada kullanmayın.
 
-| Var | Default | Purpose |
-|---|---|---|
-| ADDR | :8090 | listen |
-| DATABASE_URL | (memory) | Postgres when set |
-| NATS_URL | (off) | event bus |
-| OPENSEARCH_URL | (off) | search backend |
-| RATE_LIMIT_RPM | 300 | per-identity limit |
-| WINDOW_SIZE | 1000 | detection window |
-| ALLOW_ANON | true | public reads + bootstrap |
+## Mimari
 
-## Test commands
+Go API, Next.js ve atomik state. Müdahale yalnız matching sentinel.asset etiketli kayıtlara uygulanır. Her kurulum tek API replika kullanır. Veritabanı, anahtarlar, model ayarları ve volume'lar diğer projelerden bağımsızdır. API ve web host portları varsayılan olarak loopback'e bağlanır.
 
-`cd services/api && go build/vet/test ./...` (sigma 4 + httpapi 6) · `BASE_URL=... bash scripts/demo.sh` · `scripts/bench.py N=50` · `scripts/bench_precision.py` (P/R vs labeled).
+## Portföy senaryosu
 
-## Limitations (honest)
+Assets → Rules → Events → Incidents; kontrollü dosya taraması ve pause/resume geri alma.
 
-No real LLM/Trivy/Gitleaks binaries, no live containment, no OIDC, single-node limits, OpenSearch demo profile, synthetic vectors N/A (no ML here — embeddings not used; retrieval is lexical/pgvector-free).
+## Doğrulama ve açık sınırlar
 
-## Resume bullet (verified only)
+Gerçek scanner/container uçtan uca kanıtları tamamlanıyor. Pause süreç durdurmadır; ağ izolasyonu adaptörü uygulanmış sayılmaz. macOS üzerinde yerel kontroller yürütülüyor. Linux/macOS/Windows için eklenen CI iş akışları henüz uzakta çalıştırılmadı; tüm host platformları doğrulanmış sayılmaz. Güncel kanıtlar `docs/evidence/` altında, açık madde envanteri `docs/PRODUCTIZATION_AUDIT.md` dosyasındadır.
 
-Built Sentinel SOC slice (Go + Next.js): enroll/ingest with dedup+redaction, Sigma-subset detection, grouped incidents with approval-gated containment, injection-safe analyst with citations, labeled synthetic scans; verified by tests, E2E demo, P=0.909/R=0.714 bench, real UI screenshots.
+Eski faz belgeleri [LEGACY_README](docs/LEGACY_README.md) altında tarihsel kayıt olarak korunur; eski demo/üçüncü taraf entegrasyon iddiaları yeni profilin kanıtı değildir.

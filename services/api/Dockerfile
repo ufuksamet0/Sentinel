@@ -1,12 +1,18 @@
 FROM golang:1.27-alpine AS build
 WORKDIR /src
-COPY go.mod go.sum* ./
+COPY go.mod go.sum ./
 RUN go mod download
-COPY . ./
-RUN go build -o /out/sentinel .
-
-FROM gcr.io/distroless/static:nonroot
-COPY --from=build /out/sentinel /sentinel
+COPY . .
+RUN CGO_ENABLED=0 go build -o /out/api .
+FROM aquasec/trivy:0.76.2 AS trivy
+FROM zricethezav/gitleaks:v8.30.1 AS gitleaks
+FROM alpine:3.23
+RUN apk add --no-cache ca-certificates wget git docker-cli
+RUN addgroup -g 10001 app && adduser -D -u 10001 -G app app && mkdir -p /data /work && chown -R app:app /data /work
+COPY --from=build /out/api /api
+COPY --from=trivy /usr/local/bin/trivy /usr/local/bin/trivy
+COPY --from=gitleaks /usr/bin/gitleaks /usr/local/bin/gitleaks
+USER app
 EXPOSE 8090
-USER nonroot
-ENTRYPOINT ["/sentinel"]
+HEALTHCHECK --interval=15s --timeout=5s CMD wget -qO- http://127.0.0.1:8090/healthz || exit 1
+ENTRYPOINT ["/api"]
