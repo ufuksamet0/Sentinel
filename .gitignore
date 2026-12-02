@@ -10,3 +10,6 @@ dist/
 !.env.example
 .data/
 .build/
+
+# typescript build cache
+*.tsbuildinfo
